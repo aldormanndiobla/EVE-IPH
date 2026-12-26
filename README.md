@@ -8,7 +8,6 @@ that finds what is worth building.
 
 With [Rust](https://rustup.rs) 1.95 or later:
 
-    cd rust
     cargo run --release -p iph-app
 
 The first run offers to download the database (about 80 MB). Then press
@@ -16,11 +15,13 @@ The first run offers to download the database (about 80 MB). Then press
 
 Not everything has been ported, and some results differ from the original on
 purpose. The port has not been compared with the original's output. See
-[rust/PORTING.md](rust/PORTING.md) for the details.
+[PORTING.md](PORTING.md) for the details.
 
 ## The original program
 
-The VB.NET source is still here, outside the `rust` folder, and the `master`
-branch is the original unchanged. Its README says:
+EVE Isk per Hour was written in VB.NET by the
+[EVEIPH project](https://github.com/EVEIPH/EVE-IPH), and this port follows its
+calculations. Its source is on the [`master`](../../tree/master) branch,
+unchanged. The original is no longer maintained, and its README says:
 
 > This program is no longer maintained. Please feel free to fork an use as you like. Thanks!
