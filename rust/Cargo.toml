@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+members = ["crates/iph-core", "crates/iph-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+iph-core = { path = "crates/iph-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The calculations are recursive and SQL heavy, so keep dependencies fast in dev builds.
+[profile.dev.package."*"]
+opt-level = 2
