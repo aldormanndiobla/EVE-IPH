@@ -9,6 +9,7 @@ pub mod facility;
 pub mod fees;
 pub mod format;
 pub mod ids;
+pub mod manufacturing;
 pub mod market;
 pub mod material;
 pub mod planner;

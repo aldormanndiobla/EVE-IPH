@@ -10,6 +10,13 @@ pub struct TestDb {
     path: PathBuf,
 }
 
+#[allow(dead_code)]
+impl TestDb {
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
 impl Drop for TestDb {
     fn drop(&mut self) {
         for suffix in ["", "-wal", "-shm", "-journal"] {

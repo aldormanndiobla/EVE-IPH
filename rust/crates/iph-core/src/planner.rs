@@ -45,6 +45,8 @@ pub struct BlueprintRequest {
     pub include_invention_time: bool,
     pub include_copy_cost: bool,
     pub include_copy_time: bool,
+    /// Fees for the invention and copy jobs.
+    pub include_lab_fees: bool,
     pub build_buy: bool,
     pub overrides: HashMap<i64, bool>,
     pub depth: ReactionDepth,
@@ -73,6 +75,7 @@ impl Default for BlueprintRequest {
             include_invention_time: false,
             include_copy_cost: true,
             include_copy_time: false,
+            include_lab_fees: true,
             build_buy: false,
             overrides: HashMap::new(),
             depth: ReactionDepth::Advanced,
@@ -148,7 +151,10 @@ impl Planner {
             _ => std::iter::once(Decryptor::none()).chain(all).collect(),
         };
         let purpose = if info.tech_level == 3 { Purpose::T3Invention } else { Purpose::Invention };
-        let (lab, copy_lab) = (self.facility(db, purpose)?, self.facility(db, Purpose::Copying)?);
+        let (mut lab, mut copy_lab) = (self.facility(db, purpose)?, self.facility(db, Purpose::Copying)?);
+
+        lab.include_usage &= request.include_lab_fees;
+        copy_lab.include_usage &= request.include_lab_fees;
 
         let score = |bp: &Blueprint| match request.decryptor {
             DecryptorChoice::BestIskPerHour => bp.raw.isk_per_hour.max(bp.component.isk_per_hour),

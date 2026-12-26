@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use iph_core::{BlueprintRequest, Db, Planner, Result, facility::default_configs, ids, market::PriceKind, shopping::ShoppingList};
 use serde::{Deserialize, Serialize};
 
+use crate::manufacturing::ListSettings;
+
 #[derive(Debug, Clone)]
 pub struct Paths {
     pub database: PathBuf,
@@ -29,6 +31,7 @@ pub struct Profile {
     pub shopping: ShoppingList,
     pub price_kind: PriceKind,
     pub price_location: i64,
+    pub manufacturing: ListSettings,
 }
 
 impl Default for Profile {
@@ -39,6 +42,7 @@ impl Default for Profile {
             shopping: ShoppingList::default(),
             price_kind: PriceKind::default(),
             price_location: ids::SYSTEM_JITA,
+            manufacturing: ListSettings::default(),
         }
     }
 }

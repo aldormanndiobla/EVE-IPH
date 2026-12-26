@@ -11,7 +11,7 @@ use crate::{
 };
 
 /// Owner ID the original uses for blueprints shared by all characters.
-const SHARED_OWNER: i64 = 0;
+pub(crate) const SHARED_OWNER: i64 = 0;
 
 pub struct Db {
     pub(crate) conn: Connection,

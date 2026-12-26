@@ -39,8 +39,13 @@ compared with the output of the original program, which needs Windows.
 ## What is included
 
 Blueprint costs, components and reactions, build or buy, T2 and T3 invention,
-decryptors, facilities with rigs, reprocessing, prices, owned blueprints, skills
-and the shopping list.
+decryptors, facilities with rigs, reprocessing, prices, owned blueprints, skills,
+the shopping list and the manufacturing list.
+
+The manufacturing list calculates every blueprint that passes its filters and
+sorts them, by ISK per hour to begin with. Double-click a row to open it on the
+Blueprints tab, or right-click it for more. **Update sales** downloads what the
+items shown have sold, for the sales ratio, price trend and units sold.
 
 ## What is not included yet
 
@@ -49,8 +54,10 @@ and the shopping list.
 - Building a component because the market has too few for sale.
 - Updating an existing database when CCP changes the game's data. Replacing the
   file by hand works but loses prices and owned blueprints.
-- The manufacturing list, mining, datacores, industry belts, asset, job, market
-  history and LP store screens.
+- In the manufacturing list: current market orders, items in stock and items in
+  production.
+- The mining, datacores, industry belts, asset, job, market history and LP store
+  screens.
 
 ## Differences from the original
 
@@ -78,6 +85,18 @@ These are deliberate, and mean results will not always match.
   then does not use it.
 - Component jobs are spread over production lines longest first. The original's
   routine is marked as not working.
+
+**Manufacturing list**
+
+- Items that fit none of the original's types, such as mutaplasmids and
+  filaments, appear under "Everything else". The original never shows them.
+- With several decryptors compared, the best is chosen separately for buying
+  components and raw materials, as in the original, but each is always listed.
+- Downloading sales is a separate step that can be stopped, and covers every item
+  shown. The original stops after about 300 items without saying so.
+- Average daily sales are not rounded down to a whole number.
+- Jobs that make components are left out of the job costs when the components are
+  bought.
 
 **Kept as they were**
 

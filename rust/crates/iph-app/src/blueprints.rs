@@ -82,6 +82,12 @@ impl BlueprintTab {
         self.load_sources(session);
     }
 
+    /// Shows a build set up on another tab.
+    pub fn open(&mut self, session: &mut Session, request: BlueprintRequest) {
+        session.profile.request = request;
+        self.load_sources(session);
+    }
+
     fn calculate(&mut self, session: &Session) {
         let now = (&session.profile.request, &session.profile.planner, session.revision);
         if now.0.blueprint_id == 0 || self.calculated.as_ref().is_some_and(|(r, p, v)| (r, p, *v) == now) {
@@ -151,6 +157,9 @@ impl BlueprintTab {
         let id = session.profile.request.blueprint_id;
         let owned = session.db.owned_blueprint(id);
         let owned = session.check(owned).flatten();
+        let was_favorite = session.db.is_favorite(id);
+        let was_favorite = session.check(was_favorite).unwrap_or_default();
+        let mut favorite = was_favorite;
         let request = &mut session.profile.request;
         let invented = !self.sources.is_empty() && request.invent;
         let title = self.result.as_ref().map_or(String::new(), |bp| bp.info.name.clone());
@@ -159,6 +168,7 @@ impl BlueprintTab {
             if let Some(bp) = owned {
                 ui.weak(format!("Owned at ME {} / TE {}", bp.me, bp.te));
             }
+            ui.checkbox(&mut favorite, "Favourite");
         });
         ui.horizontal_wrapped(|ui| {
             widgets::count(ui, "Runs", &mut request.runs, 1_000_000);
@@ -191,6 +201,7 @@ impl BlueprintTab {
                 decryptor(ui, &mut request.decryptor, &self.decryptors);
                 ui.checkbox(&mut request.include_invention_cost, "Invention cost");
                 ui.checkbox(&mut request.include_copy_cost, "Copy cost");
+                ui.checkbox(&mut request.include_lab_fees, "Lab fees");
                 ui.checkbox(&mut request.include_invention_time, "Invention time");
                 ui.checkbox(&mut request.include_copy_time, "Copy time");
             });
@@ -212,6 +223,10 @@ impl BlueprintTab {
             let extra = egui::DragValue::new(&mut request.additional_costs).range(0.0..=1e15).speed(1000.0).max_decimals(2);
             widgets::name(ui.add(extra), "Extra costs");
         });
+        if favorite != was_favorite {
+            let result = session.db.set_favorite(id, favorite);
+            session.check(result);
+        }
         let request = session.profile.request.clone();
         ui.horizontal(|ui| {
             for (name, buy) in
@@ -239,7 +254,7 @@ impl BlueprintTab {
     }
 }
 
-fn depth_name(depth: ReactionDepth) -> &'static str {
+pub fn depth_name(depth: ReactionDepth) -> &'static str {
     match depth {
         ReactionDepth::Advanced => "Buy advanced moon materials",
         ReactionDepth::Processed => "Buy processed moon materials",

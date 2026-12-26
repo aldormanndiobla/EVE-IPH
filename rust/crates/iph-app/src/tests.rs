@@ -194,16 +194,130 @@ fn unreadable_settings_are_kept() {
     assert_eq!(std::fs::read_to_string(path.with_extension("unreadable.json")).unwrap(), "{ broken");
 }
 
-/// Steps until downloads finish; `run` would wait for the spinner to stop.
+/// Steps until work finishes; `run` would wait for the spinner to stop.
 fn wait(f: &mut Fixture, mut done: impl FnMut(&App) -> bool) {
-    for _ in 0..1200 {
+    for _ in 0..6000 {
         f.ui.step();
         if done(f.ui.state()) {
             return;
         }
-        std::thread::sleep(std::time::Duration::from_millis(100));
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    panic!("the download did not finish in two minutes");
+    panic!("the work did not finish in two minutes");
+}
+
+fn idle(app: &App) -> bool {
+    matches!(&app.state, State::Ready(session, _) if session.worker.is_none())
+}
+
+impl Fixture {
+    /// Runs the manufacturing list for items matching `text`.
+    fn list(&mut self, text: &str) {
+        let options = &mut self.ready().0.profile.manufacturing.options;
+        options.text = text.into();
+        options.runs = 10;
+        self.go(Tab::Manufacturing);
+        self.ui.get_by_label("Calculate").click();
+        self.ui.step();
+        wait(self, idle);
+        self.ui.run();
+    }
+
+    fn names(&mut self) -> Vec<String> {
+        let list = &self.ready().1.manufacturing;
+        let rows = &list.scan.as_ref().unwrap().rows;
+        list.shown.iter().map(|&i| rows[i].listed.item.clone()).collect()
+    }
+}
+
+#[test]
+fn manufacturing_list_sorts_and_limits() {
+    let Some(mut f) = open("list") else { return };
+    f.list("");
+    assert!(f.names().len() > 4000);
+    let list = &f.ready().1.manufacturing;
+    let scan = list.scan.as_ref().unwrap();
+    assert_eq!(scan.failures, []);
+    let iph: Vec<f64> = list.shown.iter().map(|&i| scan.rows[i].totals.isk_per_hour).collect();
+    assert!(iph.is_sorted_by(|a, b| a >= b), "best ISK per hour first");
+    f.picture("list");
+    assert!(f.ui.get_by_label("Time").rect().right() < 1280.0, "the default columns fit");
+
+    // Clicking a heading sorts by it, and again reverses it.
+    f.click("Item");
+    let names = f.names();
+    assert!(names.is_sorted_by_key(|n| n.to_lowercase()));
+    f.click("Item");
+    assert!(f.names().iter().rev().is_sorted_by_key(|n| n.to_lowercase()));
+
+    f.ready().0.profile.manufacturing.limits.profit = Some(1e6);
+    f.ui.run();
+    let limited = f.names().len();
+    assert!(limited > 0 && limited < names.len());
+    f.click("Limits (on)");
+    f.picture("list limits");
+    f.click("Remove all limits");
+    assert_eq!(f.names().len(), names.len());
+}
+
+#[test]
+fn manufacturing_list_opens_and_shops() {
+    let Some(mut f) = open("list-open") else { return };
+    f.list("wolf");
+    let profit = |f: &mut Fixture| f.ready().1.manufacturing.scan.as_ref().unwrap().rows[0].totals.profit;
+    let listed = profit(&mut f);
+    f.ui.get_all_by_label("Wolf").next().unwrap().click_secondary();
+    f.ui.run();
+    f.picture("list menu");
+    f.click("Add to shopping list");
+    assert_eq!(f.ready().0.profile.shopping.entries.len(), 1);
+    f.ui.get_all_by_label("Wolf").next().unwrap().click_secondary();
+    f.ui.run();
+    f.click("Open in Blueprints");
+    let (_, tabs) = f.ready();
+    assert_eq!(tabs.current, Tab::Blueprints);
+    assert_eq!(tabs.blueprints.result.as_ref().unwrap().component.profit, listed);
+
+    // Changing a price makes the list out of date.
+    f.ready().0.message = None;
+    f.ready().0.revision += 1;
+    f.go(Tab::Manufacturing);
+    f.ui.get_by_label("Something has changed since. Calculate again to update.");
+}
+
+#[test]
+fn manufacturing_list_can_be_stopped() {
+    let Some(mut f) = open("list-stop") else { return };
+    f.go(Tab::Manufacturing);
+    f.ui.get_by_label("Calculate").click();
+    f.ui.step();
+    f.ui.step();
+    f.ui.get_by_label("Stop").click();
+    f.ui.step();
+    wait(&mut f, idle);
+    f.ui.run();
+    assert!(f.ready().1.manufacturing.scan.as_ref().unwrap().cancelled);
+}
+
+/// Uses the network, so run it with `--ignored`.
+#[test]
+#[ignore]
+fn sales_history_downloads() {
+    let Some(mut f) = open("list-sales") else { return };
+    f.list("rifter, slasher, wolf, jaguar, thrasher");
+    f.ui.get_by_label("Update sales").click();
+    f.ui.step();
+    wait(&mut f, idle);
+    assert!(f.ready().0.message.as_ref().unwrap().starts_with("Updated the sales of"));
+    f.ready().0.message = None;
+    f.ui.run();
+    f.picture("list sales");
+    assert!(!f.names().is_empty());
+    let list = &f.ready().1.manufacturing;
+    assert!(list.sales_known() > 3);
+    // It is all current now, so nothing is downloaded again.
+    f.click("Update sales");
+    assert_eq!(f.ready().0.message.as_deref(), Some("Sales are already up to date."));
 }
 
 /// Uses the network, so run it with `--ignored`.

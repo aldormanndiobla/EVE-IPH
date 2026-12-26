@@ -3,12 +3,18 @@
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::mpsc::{Receiver, TryRecvError, channel},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{Receiver, TryRecvError, channel},
+    },
+    time::{Duration, Instant},
 };
 
 use eframe::egui;
 use iph_core::{
-    Result,
+    Db, Planner, Result,
+    manufacturing::{self, Options, Scan},
     market::{self, AdjustedPrice, ItemStats, PriceKind, SystemIndices},
 };
 
@@ -24,40 +30,106 @@ pub enum Event {
     Progress(String),
     Database(Result<()>),
     Prices(Result<Box<PriceUpdate>>),
+    Scan(Result<Scan>),
+    /// How many sales histories were saved.
+    History(Result<usize>),
     /// The thread ended without reporting a result.
     Stopped,
 }
 
-/// A running download.
+/// A download or calculation in progress.
 pub struct Worker {
     events: Receiver<Event>,
+    cancel: Arc<AtomicBool>,
+    /// Whether `cancel` has any effect.
+    pub can_cancel: bool,
     pub status: String,
 }
 
+/// Dropping a worker, by closing the window say, stops it soon after.
+impl Drop for Worker {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+
 impl Worker {
-    fn start(ctx: egui::Context, job: impl FnOnce(&dyn Fn(Event)) + Send + 'static) -> Self {
+    fn start(ctx: egui::Context, job: impl FnOnce(&(dyn Fn(Event) + Sync), &AtomicBool) + Send + 'static) -> Self {
         let (sender, events) = channel();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let cancelled = cancel.clone();
         std::thread::spawn(move || {
-            job(&|event| {
+            let send = |event| {
                 // Fails only once the window has gone.
                 let _ = sender.send(event);
                 ctx.request_repaint();
-            });
+            };
+            job(&send, &cancelled);
             drop(sender);
             ctx.request_repaint();
         });
-        Self { events, status: "Connecting…".into() }
+        Self { events, cancel, can_cancel: false, status: "Connecting…".into() }
+    }
+
+    pub fn cancel(&self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+
+    pub fn scan(ctx: egui::Context, database: PathBuf, planner: Planner, options: Options) -> Self {
+        let mut worker = Self::start(ctx, move |send, cancel| {
+            let scan = || {
+                let jobs = options.jobs(&Db::open(&database)?)?;
+                // Leave a core for the window.
+                let threads = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).clamp(1, 8));
+                let progress = |done| {
+                    if done % 50 == 0 {
+                        send(Event::Progress(format!("Calculated {done} of {}", jobs.len())));
+                    }
+                };
+                manufacturing::run(&database, &planner, &options, &jobs, threads, cancel, progress)
+            };
+            send(Event::Scan(scan()));
+        });
+        (worker.can_cancel, worker.status) = (true, "Listing blueprints…".into());
+        worker
+    }
+
+    /// Fetches sales histories, saving each as it arrives so that stopping
+    /// early keeps what was done.
+    pub fn history(ctx: egui::Context, database: PathBuf, region: i64, items: Vec<i64>) -> Self {
+        let mut worker = Self::start(ctx, move |send, cancel| {
+            let fetch = || {
+                let mut db = Db::open(&database)?;
+                let agent = market::agent();
+                let pace = Duration::from_secs(60) / market::HISTORY_PER_MINUTE;
+                let mut saved = 0;
+                for &item in &items {
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let started = Instant::now();
+                    db.save_history(region, item, &market::fetch_history(&agent, region, item)?)?;
+                    saved += 1;
+                    send(Event::Progress(format!("Sales history: {saved} of {}", items.len())));
+                    std::thread::sleep(pace.saturating_sub(started.elapsed()));
+                }
+                Ok(saved)
+            };
+            send(Event::History(fetch()));
+        });
+        worker.can_cancel = true;
+        worker
     }
 
     pub fn database(ctx: egui::Context, path: PathBuf) -> Self {
-        Self::start(ctx, move |send| {
+        Self::start(ctx, move |send, _| {
             let progress = |bytes| send(Event::Progress(format!("Downloaded {} MB", bytes / 1_000_000)));
             send(Event::Database(market::download_database(&path, progress)));
         })
     }
 
     pub fn prices(ctx: egui::Context, items: Vec<i64>, kind: PriceKind, location: i64) -> Self {
-        Self::start(ctx, move |send| {
+        Self::start(ctx, move |send, _| {
             let fetch = || {
                 let agent = market::agent();
                 send(Event::Progress("Downloading adjusted prices…".into()));

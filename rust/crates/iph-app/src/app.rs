@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use eframe::egui::{self, RichText, Ui};
 use iph_core::{Db, Result};
 
@@ -5,6 +7,7 @@ use crate::{
     blueprints::BlueprintTab,
     character,
     facilities::FacilityTab,
+    manufacturing::ListTab,
     prices::PriceTab,
     profile::{Paths, Profile},
     reprocess::ReprocessTab,
@@ -15,6 +18,7 @@ use crate::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     Blueprints,
+    Manufacturing,
     Shopping,
     Reprocessing,
     Prices,
@@ -23,8 +27,9 @@ pub enum Tab {
 }
 
 impl Tab {
-    pub const ALL: [(Tab, &'static str); 6] = [
+    pub const ALL: [(Tab, &'static str); 7] = [
         (Tab::Blueprints, "Blueprints"),
+        (Tab::Manufacturing, "Manufacturing list"),
         (Tab::Shopping, "Shopping list"),
         (Tab::Reprocessing, "Reprocessing"),
         (Tab::Prices, "Prices"),
@@ -36,6 +41,8 @@ impl Tab {
 /// What every tab works with.
 pub struct Session {
     pub db: Db,
+    /// For workers, which open their own connections.
+    pub database: PathBuf,
     pub profile: Profile,
     /// Goes up whenever stored prices or blueprints change, so that tabs know
     /// their results are out of date.
@@ -56,6 +63,7 @@ impl Session {
 pub struct Tabs {
     pub current: Tab,
     pub blueprints: BlueprintTab,
+    pub manufacturing: ListTab,
     shopping: ShoppingTab,
     reprocess: ReprocessTab,
     prices: PriceTab,
@@ -90,7 +98,15 @@ impl App {
         let open = || {
             let db = Db::open(&self.paths.database)?;
             let (profile, message) = Profile::load(&self.paths.profile, &db)?;
-            Ok::<_, iph_core::Error>(Session { db, saved: profile.clone(), profile, revision: 0, message, worker: None })
+            Ok::<_, iph_core::Error>(Session {
+                db,
+                database: self.paths.database.clone(),
+                saved: profile.clone(),
+                profile,
+                revision: 0,
+                message,
+                worker: None,
+            })
         };
         self.state = match open() {
             Ok(mut session) => {
@@ -99,6 +115,7 @@ impl App {
                     // Nothing can be costed until prices are downloaded.
                     current: if priced { Tab::Blueprints } else { Tab::Prices },
                     blueprints: BlueprintTab::new(&mut session),
+                    manufacturing: ListTab::default(),
                     shopping: ShoppingTab::default(),
                     reprocess: ReprocessTab::default(),
                     prices: PriceTab::default(),
@@ -161,12 +178,27 @@ impl App {
     }
 }
 
-fn poll_prices(session: &mut Session) {
+fn poll(session: &mut Session, tabs: &mut Tabs) {
     let Some(event) = session.worker.as_mut().and_then(Worker::poll) else { return };
     session.worker = None;
-    let Event::Prices(result) = event else {
-        session.message = Some("The download stopped unexpectedly.".into());
-        return;
+    let result = match event {
+        Event::Prices(result) => result,
+        Event::Scan(result) => {
+            let scan = session.check(result);
+            return tabs.manufacturing.finish(scan);
+        }
+        Event::History(result) => {
+            // Some may have been saved even if it then failed.
+            tabs.manufacturing.sales_changed();
+            if let Some(saved) = session.check(result) {
+                session.message = Some(format!("Updated the sales of {} items.", iph_core::format::integer(saved as i64)));
+            }
+            return;
+        }
+        _ => {
+            session.message = Some("The work stopped unexpectedly.".into());
+            return;
+        }
     };
     let result = result.and_then(|update| {
         session.db.save_adjusted_prices(&update.adjusted)?;
@@ -184,7 +216,7 @@ impl eframe::App for App {
         let State::Ready(session, tabs) = &mut self.state else {
             return self.setup(ui);
         };
-        poll_prices(session);
+        poll(session, tabs);
         egui::Panel::top("tabs").show(ui, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -195,6 +227,9 @@ impl eframe::App for App {
                     ui.separator();
                     ui.spinner();
                     ui.label(&worker.status);
+                    if worker.can_cancel && ui.button("Stop").clicked() {
+                        worker.cancel();
+                    }
                 }
             });
             if let Some(message) = session.message.clone() {
@@ -209,6 +244,12 @@ impl eframe::App for App {
         });
         match tabs.current {
             Tab::Blueprints => tabs.blueprints.show(ui, session),
+            Tab::Manufacturing => {
+                if let Some(request) = tabs.manufacturing.show(ui, session) {
+                    tabs.blueprints.open(session, request);
+                    tabs.current = Tab::Blueprints;
+                }
+            }
             Tab::Shopping => tabs.shopping.show(ui, session),
             Tab::Reprocessing => tabs.reprocess.show(ui, session),
             Tab::Prices => tabs.prices.show(ui, session),

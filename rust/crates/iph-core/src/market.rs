@@ -183,6 +183,31 @@ pub fn download_database(path: &Path, mut progress: impl FnMut(u64)) -> Result<(
     Ok(())
 }
 
+/// One day of an item's sales in a region.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HistoryDay {
+    /// As YYYY-MM-DD.
+    pub date: String,
+    pub average: f64,
+    pub highest: f64,
+    pub lowest: f64,
+    pub order_count: i64,
+    pub volume: i64,
+}
+
+/// ESI allows this many history requests a minute.
+pub const HISTORY_PER_MINUTE: u32 = 300;
+
+/// About a year of sales. ESI refuses items that cannot be traded, which is
+/// the same as having no sales.
+pub fn fetch_history(agent: &Agent, region: i64, item: i64) -> Result<Vec<HistoryDay>> {
+    match agent.get(format!("{ESI}/markets/{region}/history/?datasource=tranquility&type_id={item}")).call() {
+        Ok(mut response) => Ok(response.body_mut().read_json()?),
+        Err(ureq::Error::StatusCode(400 | 404)) => Ok(Vec::new()),
+        Err(e) => Err(e.into()),
+    }
+}
+
 fn activity_id(name: &str) -> Option<i64> {
     Some(match name {
         "manufacturing" => activity::MANUFACTURING,
@@ -244,6 +269,45 @@ impl Db {
                 }
             }
         }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// The items whose sales history is missing or out of date.
+    pub fn history_due(&self, region: i64, items: impl IntoIterator<Item = i64>) -> Result<Vec<i64>> {
+        let mut due = Vec::new();
+        for item in items {
+            let current = self.row(
+                "SELECT 1 FROM MARKET_HISTORY_UPDATE_CACHE WHERE TYPE_ID = ? AND REGION_ID = ? AND CACHE_DATE > datetime('now')",
+                [item, region],
+                |_| Ok(()),
+            )?;
+            let marketable =
+                self.row("SELECT 1 FROM INVENTORY_TYPES WHERE typeID = ? AND marketGroupID IS NOT NULL", [item], |_| Ok(()))?;
+            if current.is_none() && marketable.is_some() {
+                due.push(item);
+            }
+        }
+        Ok(due)
+    }
+
+    /// Replaces an item's sales history. It is current until ESI's next daily
+    /// update at 11:05 UTC, which is 665 minutes into the day.
+    pub fn save_history(&mut self, region: i64, item: i64, days: &[HistoryDay]) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        tx.execute("DELETE FROM MARKET_HISTORY WHERE TYPE_ID = ? AND REGION_ID = ?", [item, region])?;
+        tx.execute("DELETE FROM MARKET_HISTORY_UPDATE_CACHE WHERE TYPE_ID = ? AND REGION_ID = ?", [item, region])?;
+        {
+            let mut insert = tx.prepare_cached("INSERT INTO MARKET_HISTORY VALUES (?, ?, ? || ' 00:00:00', ?, ?, ?, ?, ?)")?;
+            for d in days {
+                insert.execute(params![item, region, d.date, d.lowest, d.highest, d.average, d.order_count, d.volume])?;
+            }
+        }
+        tx.execute(
+            "INSERT INTO MARKET_HISTORY_UPDATE_CACHE VALUES (?, ?, \
+             datetime('now', '-665 minutes', 'start of day', '+1 day', '+665 minutes'))",
+            [item, region],
+        )?;
         tx.commit()?;
         Ok(())
     }

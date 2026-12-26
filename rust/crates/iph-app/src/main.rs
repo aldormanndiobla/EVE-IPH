@@ -4,6 +4,7 @@ mod app;
 mod blueprints;
 mod character;
 mod facilities;
+mod manufacturing;
 mod prices;
 mod profile;
 mod reprocess;
