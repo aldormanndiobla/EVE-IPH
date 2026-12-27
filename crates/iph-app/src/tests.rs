@@ -299,6 +299,52 @@ fn manufacturing_list_can_be_stopped() {
     assert!(f.ready().1.manufacturing.scan.as_ref().unwrap().cancelled);
 }
 
+#[test]
+fn mining_follows_the_ship() {
+    let Some(mut f) = open("mining") else { return };
+    f.go(Tab::Mining);
+    f.ui.get_by_label("Skills you still need: Mining Frigate 1, Mining 1");
+    let best = |f: &mut Fixture| f.ready().1.mining.result.rows[0].isk_per_hour;
+    let before = best(&mut f);
+    assert!(before > 0.0);
+    f.picture("mining venture");
+
+    let (session, _) = f.ready();
+    session.profile.planner.set_all_skills(&session.db, 5).unwrap();
+    f.ui.run();
+    assert!(best(&mut f) > before, "better skills mine more");
+    f.ui.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Ship").click();
+    f.ui.run();
+    f.click("Hulk");
+    f.ui.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Miner").click();
+    f.ui.run();
+    f.click("Modulated Strip Miner II");
+    f.click("Type A II");
+    f.click("Compressed");
+    // Make room, since only what is in view can be clicked.
+    f.click("Where");
+    f.click("Booster");
+    f.click("Boosted by a fleet mate");
+    let (session, tabs) = f.ready();
+    assert_eq!(session.profile.mining.ore.lasers, 2);
+    assert!(tabs.mining.result.rows.iter().is_sorted_by(|a, b| a.isk_per_hour >= b.isk_per_hour));
+    f.picture("mining hulk");
+    for heading in ["Name", "Waste"] {
+        assert!(f.ui.get_by_label(heading).rect().right() < 1280.0, "{heading} is off-screen");
+    }
+    f.click("Name");
+    assert!(f.ready().1.mining.result.rows.iter().is_sorted_by_key(|r| &r.name));
+
+    // High sec has no gas, but wormholes do.
+    f.ready().0.profile.mining.spaces.insert(iph_core::mining::Space::Wormhole);
+    for harvest in ["Ice", "Gas"] {
+        f.click(harvest);
+        assert_eq!(f.ready().0.message, None);
+        assert!(!f.ready().1.mining.result.rows.is_empty());
+        f.picture(&format!("mining {harvest}"));
+    }
+}
+
 /// Uses the network, so run it with `--ignored`.
 #[test]
 #[ignore]

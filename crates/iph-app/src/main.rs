@@ -5,6 +5,7 @@ mod blueprints;
 mod character;
 mod facilities;
 mod manufacturing;
+mod mining;
 mod prices;
 mod profile;
 mod reprocess;

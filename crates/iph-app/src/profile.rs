@@ -32,6 +32,7 @@ pub struct Profile {
     pub price_kind: PriceKind,
     pub price_location: i64,
     pub manufacturing: ListSettings,
+    pub mining: iph_core::mining::Options,
 }
 
 impl Default for Profile {
@@ -43,6 +44,7 @@ impl Default for Profile {
             price_kind: PriceKind::default(),
             price_location: ids::SYSTEM_JITA,
             manufacturing: ListSettings::default(),
+            mining: Default::default(),
         }
     }
 }

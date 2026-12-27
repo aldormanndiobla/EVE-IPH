@@ -12,6 +12,7 @@ pub mod ids;
 pub mod manufacturing;
 pub mod market;
 pub mod material;
+pub mod mining;
 pub mod planner;
 pub mod reprocessing;
 pub mod settings;

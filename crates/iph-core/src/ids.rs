@@ -77,6 +77,30 @@ pub mod skill {
     pub const ADV_CAPITAL_SHIP_CONSTRUCTION: i64 = 77725;
     pub const MUTAGENIC_STABILIZATION: i64 = 81896;
 
+    pub const MINING: i64 = 3386;
+    pub const ASTROGEOLOGY: i64 = 3410;
+    pub const DEEP_CORE_MINING: i64 = 11395;
+    pub const ICE_HARVESTING: i64 = 16281;
+    pub const GAS_CLOUD_HARVESTING: i64 = 25544;
+    pub const MERCOXIT_PROCESSING: i64 = 12189;
+    pub const MINING_FRIGATE: i64 = 32918;
+    pub const EXPEDITION_FRIGATES: i64 = 33856;
+    pub const MINING_DESTROYER: i64 = 89241;
+    pub const EXPEDITION_COMMAND_SHIPS: i64 = 89609;
+    pub const MINING_BARGE: i64 = 17940;
+    pub const EXHUMERS: i64 = 22551;
+    pub const INDUSTRIAL_COMMAND_SHIPS: i64 = 29637;
+    pub const CAPITAL_INDUSTRIAL_SHIPS: i64 = 28374;
+    pub const MINING_DIRECTOR: i64 = 22552;
+    pub const INDUSTRIAL_RECONFIGURATION: i64 = 58956;
+    pub const CAPITAL_INDUSTRIAL_RECONFIGURATION: i64 = 28585;
+    pub const DRONES: i64 = 3436;
+    pub const DRONE_INTERFACING: i64 = 3442;
+    pub const MINING_DRONE_OPERATION: i64 = 3438;
+    pub const MINING_DRONE_SPECIALIZATION: i64 = 22541;
+    pub const ICE_DRONE_OPERATION: i64 = 43702;
+    pub const ICE_DRONE_SPECIALIZATION: i64 = 43703;
+
     /// Science and construction skills that cut T2/T3 job time by 1% per level.
     pub const ADV_MANUFACTURING: [i64; 21] = [
         3398, 3397, 3395, 11444, 11454, 11448, 11453, 11450, 11446, 11433, 11443, 11447, 11452, 11445, 11529, 11451, 11441, 11455, 11449,

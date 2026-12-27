@@ -40,12 +40,16 @@ compared with the output of the original program, which needs Windows.
 
 Blueprint costs, components and reactions, build or buy, T2 and T3 invention,
 decryptors, facilities with rigs, reprocessing, prices, owned blueprints, skills,
-the shopping list and the manufacturing list.
+the shopping list, the manufacturing list and mining.
 
 The manufacturing list calculates every blueprint that passes its filters and
 sorts them, by ISK per hour to begin with. Double-click a row to open it on the
 Blueprints tab, or right-click it for more. **Update sales** downloads what the
 items shown have sold, for the sales ratio, price trend and units sold.
+
+The Mining tab ranks ores, ice or gas by ISK per hour for a ship and its
+fitting, with crystals, drones, hauling, several miners and a booster. It uses
+the skills on the Skills tab, the reprocessing facility and stored prices.
 
 ## What is not included yet
 
@@ -56,8 +60,10 @@ items shown have sold, for the sales ratio, price trend and units sold.
   file by hand works but loses prices and owned blueprints.
 - In the manufacturing list: current market orders, items in stock and items in
   production.
-- The mining, datacores, industry belts, asset, job, market history and LP store
-  screens.
+- In mining: critical hits, wear on crystals, the Perseverance, mutated modules
+  and burst bonuses of ships other than the Porpoise, Orca and Rorqual. The
+  original has none of these either.
+- The datacores, industry belts, asset, job, market history and LP store screens.
 
 ## Differences from the original
 
@@ -97,6 +103,27 @@ These are deliberate, and mean results will not always match.
 - Average daily sales are not rounded down to a whole number.
 - Jobs that make components are left out of the job costs when the components are
   bought.
+
+**Mining**
+
+- Ship bonuses follow the skill each one names. The original uses one level for
+  frigates, barges and destroyers, and one for all advanced ships.
+- Any ship or module can be chosen, and missing skills are listed. The original
+  hides what you cannot use.
+- Sales tax and broker fees also apply to compressed ore and ore sold as mined.
+- Results are hourly averages. The original rounds down to whole refining
+  batches, and to whole ice cycles, each hour.
+- While a ship hauls, its drones stop as well. For ice, the original adds an
+  hour of drone mining to every cycle.
+- A booster's drones and heavy water count once. The original multiplies them by
+  the number of miners.
+- Heavy water follows the core fitted to the booster and its real cycle time.
+  Ship skill lowers its use, where the original raises it, and it is charged
+  however the ore is sold.
+- The Prospect gets its gas yield bonus.
+- Drone specialization helps only drones that need the skill.
+- Drones must fit in the drone bay.
+- Wormholes are not included until chosen.
 
 **Kept as they were**
 

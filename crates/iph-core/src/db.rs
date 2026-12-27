@@ -378,6 +378,8 @@ impl Db {
              WHERE T.published = 1 AND G.categoryID = 16 AND (T.typeID IN (3446, 16622, 3359) \
              OR T.typeID IN (SELECT MATERIAL_ID FROM ALL_BLUEPRINT_MATERIALS_FACT WHERE MATERIAL_CATEGORY_ID = 16) \
              OR T.typeID IN (3385, 3389, 12196, 3388, 3402) \
+             OR T.typeID IN (3386, 3410, 11395, 16281, 25544, 22578, 32918, 33856, 89241, 89609, 17940, 22551, 29637, 28374) \
+             OR T.typeID IN (3436, 3442, 3438, 22541, 43702, 43703, 3411, 20533, 3456, 33097, 33095, 37615) \
              OR T.typeID IN (SELECT CAST(value AS INTEGER) FROM TYPE_ATTRIBUTES WHERE attributeID = ?)) \
              ORDER BY G.groupName, T.typeName",
             [attribute::REPROCESSING_SKILL_TYPE],

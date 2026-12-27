@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     app::Session,
     blueprints::{broker, depth_name},
-    widgets::{self, ROW, right},
+    widgets::{self, ROW, heading, right, section, toggle, toggles, whole},
     worker::Worker,
 };
 
@@ -601,18 +601,8 @@ impl ListTab {
             let table = table.header(ROW, |mut header| {
                 for (column, name, _, about) in &columns {
                     header.col(|ui| {
-                        let heading = egui::Button::new(RichText::new(*name).strong()).frame(false);
-                        let layout =
-                            if column.is_text() { Layout::left_to_right(Align::Center) } else { Layout::right_to_left(Align::Center) };
-                        let mut response = ui
-                            .with_layout(layout, |ui| {
-                                let response = ui.add(heading);
-                                if settings.sort == *column {
-                                    sort_mark(ui, settings.descending);
-                                }
-                                response
-                            })
-                            .inner;
+                        let sorted = (settings.sort == *column).then_some(settings.descending);
+                        let mut response = heading(ui, name, !column.is_text(), sorted);
                         if !about.is_empty() {
                             response = response.on_hover_text(*about);
                         }
@@ -681,56 +671,6 @@ fn cell(ui: &mut Ui, column: Column, row: &Row, cell: Cell) {
         };
         right(ui, text);
     }
-}
-
-/// A small triangle pointing down for largest first. The fonts have none.
-fn sort_mark(ui: &mut Ui, descending: bool) {
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(8.0, 5.0), egui::Sense::hover());
-    let points = if descending {
-        vec![rect.left_top(), rect.right_top(), rect.center_bottom()]
-    } else {
-        vec![rect.left_bottom(), rect.center_top(), rect.right_bottom()]
-    };
-    ui.painter().add(egui::Shape::convex_polygon(points, ui.visuals().strong_text_color(), egui::Stroke::NONE));
-}
-
-fn section(ui: &mut Ui, name: &str, open: bool, add: impl FnOnce(&mut Ui)) {
-    egui::CollapsingHeader::new(RichText::new(name).strong()).id_salt(name).default_open(open).show(ui, add);
-}
-
-fn toggle<T: Ord>(ui: &mut Ui, set: &mut BTreeSet<T>, value: T, name: &str) {
-    let mut on = set.contains(&value);
-    if ui.checkbox(&mut on, name).changed() {
-        if on {
-            set.insert(value)
-        } else {
-            set.remove(&value)
-        };
-    }
-}
-
-fn toggles<T: Ord + Copy>(ui: &mut Ui, set: &mut BTreeSet<T>, all: &[T], label: fn(T) -> &'static str) {
-    if all.len() > 4 {
-        ui.horizontal(|ui| {
-            if ui.small_button("All").clicked() {
-                set.extend(all);
-            }
-            if ui.small_button("None").clicked() {
-                set.clear();
-            }
-        });
-    }
-    ui.horizontal_wrapped(|ui| {
-        for &value in all {
-            toggle(ui, set, value, label(value));
-        }
-    });
-}
-
-fn whole(ui: &mut Ui, name: &str, value: &mut i64, range: std::ops::RangeInclusive<i64>) {
-    ui.label(name);
-    widgets::name(ui.add(DragValue::new(value).range(range)), name);
-    ui.end_row();
 }
 
 fn columns_menu(ui: &mut Ui, columns: &mut BTreeSet<Column>) {

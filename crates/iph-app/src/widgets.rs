@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
 use egui_extras::{Column, TableBuilder, TableRow};
 use iph_core::{db::Named, format};
@@ -112,4 +114,69 @@ pub fn percent(ui: &mut Ui, title: &str, value: &mut f64, max: f64) -> egui::Res
 pub fn count(ui: &mut Ui, name: &str, value: &mut i64, max: i64) -> bool {
     let label = ui.label(name);
     ui.add(egui::DragValue::new(value).range(1..=max)).labelled_by(label.id).changed()
+}
+
+/// A table heading to click for sorting. `sorted` is `Some(descending)` when
+/// the table is sorted by it.
+pub fn heading(ui: &mut Ui, name: &str, numeric: bool, sorted: Option<bool>) -> egui::Response {
+    let layout = if numeric { Layout::right_to_left(Align::Center) } else { Layout::left_to_right(Align::Center) };
+    let button = egui::Button::new(RichText::new(name).strong()).frame(false);
+    ui.with_layout(layout, |ui| {
+        let response = ui.add(button);
+        if let Some(descending) = sorted {
+            sort_mark(ui, descending);
+        }
+        response
+    })
+    .inner
+}
+
+/// A small triangle pointing down for largest first. The fonts have none.
+fn sort_mark(ui: &mut Ui, descending: bool) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(8.0, 5.0), egui::Sense::hover());
+    let points = if descending {
+        vec![rect.left_top(), rect.right_top(), rect.center_bottom()]
+    } else {
+        vec![rect.left_bottom(), rect.center_top(), rect.right_bottom()]
+    };
+    ui.painter().add(egui::Shape::convex_polygon(points, ui.visuals().strong_text_color(), egui::Stroke::NONE));
+}
+
+pub fn section(ui: &mut Ui, name: &str, open: bool, add: impl FnOnce(&mut Ui)) {
+    egui::CollapsingHeader::new(RichText::new(name).strong()).id_salt(name).default_open(open).show(ui, add);
+}
+
+pub fn toggle<T: Ord>(ui: &mut Ui, set: &mut BTreeSet<T>, value: T, name: &str) {
+    let mut on = set.contains(&value);
+    if ui.checkbox(&mut on, name).changed() {
+        if on {
+            set.insert(value)
+        } else {
+            set.remove(&value)
+        };
+    }
+}
+
+pub fn toggles<T: Ord + Copy>(ui: &mut Ui, set: &mut BTreeSet<T>, all: &[T], label: fn(T) -> &'static str) {
+    if all.len() > 4 {
+        ui.horizontal(|ui| {
+            if ui.small_button("All").clicked() {
+                set.extend(all);
+            }
+            if ui.small_button("None").clicked() {
+                set.clear();
+            }
+        });
+    }
+    ui.horizontal_wrapped(|ui| {
+        for &value in all {
+            toggle(ui, set, value, label(value));
+        }
+    });
+}
+
+pub fn whole(ui: &mut Ui, name: &str, value: &mut i64, range: std::ops::RangeInclusive<i64>) {
+    ui.label(name);
+    self::name(ui.add(egui::DragValue::new(value).range(range)), name);
+    ui.end_row();
 }

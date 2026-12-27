@@ -8,6 +8,7 @@ use crate::{
     character,
     facilities::FacilityTab,
     manufacturing::ListTab,
+    mining::MiningTab,
     prices::PriceTab,
     profile::{Paths, Profile},
     reprocess::ReprocessTab,
@@ -20,6 +21,7 @@ pub enum Tab {
     Blueprints,
     Manufacturing,
     Shopping,
+    Mining,
     Reprocessing,
     Prices,
     Facilities,
@@ -27,10 +29,11 @@ pub enum Tab {
 }
 
 impl Tab {
-    pub const ALL: [(Tab, &'static str); 7] = [
+    pub const ALL: [(Tab, &'static str); 8] = [
         (Tab::Blueprints, "Blueprints"),
         (Tab::Manufacturing, "Manufacturing list"),
         (Tab::Shopping, "Shopping list"),
+        (Tab::Mining, "Mining"),
         (Tab::Reprocessing, "Reprocessing"),
         (Tab::Prices, "Prices"),
         (Tab::Facilities, "Facilities"),
@@ -65,6 +68,7 @@ pub struct Tabs {
     pub blueprints: BlueprintTab,
     pub manufacturing: ListTab,
     shopping: ShoppingTab,
+    pub mining: MiningTab,
     reprocess: ReprocessTab,
     prices: PriceTab,
     facilities: FacilityTab,
@@ -117,6 +121,7 @@ impl App {
                     blueprints: BlueprintTab::new(&mut session),
                     manufacturing: ListTab::default(),
                     shopping: ShoppingTab::default(),
+                    mining: MiningTab::default(),
                     reprocess: ReprocessTab::default(),
                     prices: PriceTab::default(),
                     facilities: FacilityTab::default(),
@@ -251,6 +256,7 @@ impl eframe::App for App {
                 }
             }
             Tab::Shopping => tabs.shopping.show(ui, session),
+            Tab::Mining => tabs.mining.show(ui, session),
             Tab::Reprocessing => tabs.reprocess.show(ui, session),
             Tab::Prices => tabs.prices.show(ui, session),
             Tab::Facilities => tabs.facilities.show(ui, session),
