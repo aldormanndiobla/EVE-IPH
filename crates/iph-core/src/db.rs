@@ -375,7 +375,8 @@ impl Db {
     pub fn industry_skills(&self) -> Result<Vec<(String, Named)>> {
         self.rows(
             "SELECT G.groupName, T.typeID, T.typeName FROM INVENTORY_TYPES T JOIN INVENTORY_GROUPS G ON G.groupID = T.groupID \
-             WHERE T.published = 1 AND G.categoryID = 16 AND (T.typeID IN (3446, 16622, 3359) \
+             WHERE T.published = 1 AND G.categoryID = 16 AND (T.typeID IN (3446, 16622, 3359, 3356, 3357, 12179) \
+             OR T.typeID IN (SELECT RESEARCH_TYPE_ID FROM RESEARCH_AGENTS) \
              OR T.typeID IN (SELECT MATERIAL_ID FROM ALL_BLUEPRINT_MATERIALS_FACT WHERE MATERIAL_CATEGORY_ID = 16) \
              OR T.typeID IN (3385, 3389, 12196, 3388, 3402) \
              OR T.typeID IN (3386, 3410, 11395, 16281, 25544, 22578, 32918, 33856, 89241, 89609, 17940, 22551, 29637, 28374) \

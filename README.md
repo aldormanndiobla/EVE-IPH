@@ -4,7 +4,7 @@ This fork ports the core of [EVE Isk per Hour](https://github.com/EVEIPH/EVE-IPH
 to Rust. It works out what it costs to build things in EVE Online, and whether
 that makes a profit: blueprints, build or buy, invention, reactions,
 facilities, reprocessing, prices, a shopping list, a manufacturing list that
-finds what is worth building, and mining.
+finds what is worth building, mining, and datacores from research agents.
 
 With [Rust](https://rustup.rs) 1.95 or later:
 

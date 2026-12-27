@@ -6,6 +6,7 @@ use iph_core::{Db, Result};
 use crate::{
     blueprints::BlueprintTab,
     character,
+    datacores::DatacoreTab,
     facilities::FacilityTab,
     manufacturing::ListTab,
     mining::MiningTab,
@@ -22,6 +23,7 @@ pub enum Tab {
     Manufacturing,
     Shopping,
     Mining,
+    Datacores,
     Reprocessing,
     Prices,
     Facilities,
@@ -29,11 +31,12 @@ pub enum Tab {
 }
 
 impl Tab {
-    pub const ALL: [(Tab, &'static str); 8] = [
+    pub const ALL: [(Tab, &'static str); 9] = [
         (Tab::Blueprints, "Blueprints"),
         (Tab::Manufacturing, "Manufacturing list"),
         (Tab::Shopping, "Shopping list"),
         (Tab::Mining, "Mining"),
+        (Tab::Datacores, "Datacores"),
         (Tab::Reprocessing, "Reprocessing"),
         (Tab::Prices, "Prices"),
         (Tab::Facilities, "Facilities"),
@@ -69,6 +72,7 @@ pub struct Tabs {
     pub manufacturing: ListTab,
     shopping: ShoppingTab,
     pub mining: MiningTab,
+    pub datacores: DatacoreTab,
     reprocess: ReprocessTab,
     prices: PriceTab,
     facilities: FacilityTab,
@@ -122,6 +126,7 @@ impl App {
                     manufacturing: ListTab::default(),
                     shopping: ShoppingTab::default(),
                     mining: MiningTab::default(),
+                    datacores: DatacoreTab::default(),
                     reprocess: ReprocessTab::default(),
                     prices: PriceTab::default(),
                     facilities: FacilityTab::default(),
@@ -192,6 +197,12 @@ fn poll(session: &mut Session, tabs: &mut Tabs) {
             let scan = session.check(result);
             return tabs.manufacturing.finish(scan);
         }
+        Event::LocalPrices(prices, result) => {
+            // Some may have arrived even if it then failed.
+            tabs.datacores.add_prices(prices);
+            session.check(result);
+            return;
+        }
         Event::History(result) => {
             // Some may have been saved even if it then failed.
             tabs.manufacturing.sales_changed();
@@ -257,6 +268,7 @@ impl eframe::App for App {
             }
             Tab::Shopping => tabs.shopping.show(ui, session),
             Tab::Mining => tabs.mining.show(ui, session),
+            Tab::Datacores => tabs.datacores.show(ui, session),
             Tab::Reprocessing => tabs.reprocess.show(ui, session),
             Tab::Prices => tabs.prices.show(ui, session),
             Tab::Facilities => tabs.facilities.show(ui, session),

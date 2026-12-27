@@ -40,7 +40,7 @@ compared with the output of the original program, which needs Windows.
 
 Blueprint costs, components and reactions, build or buy, T2 and T3 invention,
 decryptors, facilities with rigs, reprocessing, prices, owned blueprints, skills,
-the shopping list, the manufacturing list and mining.
+the shopping list, the manufacturing list, mining and datacores.
 
 The manufacturing list calculates every blueprint that passes its filters and
 sorts them, by ISK per hour to begin with. Double-click a row to open it on the
@@ -50,6 +50,10 @@ items shown have sold, for the sales ratio, price trend and units sold.
 The Mining tab ranks ores, ice or gas by ISK per hour for a ship and its
 fitting, with crystals, drones, hauling, several miners and a booster. It uses
 the skills on the Skills tab, the reprocessing facility and stored prices.
+
+The Datacores tab ranks research agents by ISK per hour, marks the best you can
+use at once and adds up the ones you tick. Enter standings as they are before
+skills. Prices are the stored ones or the best buy order near each agent.
 
 ## What is not included yet
 
@@ -63,7 +67,8 @@ the skills on the Skills tab, the reprocessing facility and stored prices.
 - In mining: critical hits, wear on crystals, the Perseverance, mutated modules
   and burst bonuses of ships other than the Porpoise, Orca and Rorqual. The
   original has none of these either.
-- The datacores, industry belts, asset, job, market history and LP store screens.
+- The research points your current agents have saved up, which needs EVE login.
+- The industry belts, asset, job, market history and LP store screens.
 
 ## Differences from the original
 
@@ -124,6 +129,18 @@ These are deliberate, and mean results will not always match.
 - Drone specialization helps only drones that need the skill.
 - Drones must fit in the drone bay.
 - Wormholes are not included until chosen.
+
+**Datacores**
+
+- Sales tax and broker fees can be taken off. The original ignores them.
+- The best agents are chosen only from those who will work for you, even when
+  others are listed too.
+- An agent's datacores have no income when their price is not known. The original
+  shows a loss, the cost of collecting them.
+- Local prices are downloaded when asked for and kept until the program closes.
+  The original keeps them in the database.
+- Research points are not rounded.
+- Skills come from the Skills tab and cannot be changed for this tab alone.
 
 **Kept as they were**
 

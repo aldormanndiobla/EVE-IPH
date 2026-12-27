@@ -12,7 +12,7 @@ use iph_core::{
 use crate::{
     app::Session,
     blueprints::broker,
-    widgets::{self, ROW, heading, isk, right, section, toggle, toggles, whole},
+    widgets::{self, isk, right, section, toggle, toggles, whole},
 };
 
 /// Heading, width and whether it holds numbers.
@@ -323,33 +323,7 @@ impl MiningTab {
             return;
         }
         let mut sort = self.sort;
-        let rows = &m.rows;
-        egui::ScrollArea::horizontal().auto_shrink(false).show(ui, |ui| {
-            let mut table = egui_extras::TableBuilder::new(ui)
-                .id_salt("mining")
-                .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-                .striped(true)
-                .auto_shrink([false, false]);
-            for (_, width, _) in COLUMNS {
-                table = table.column(egui_extras::Column::initial(width).at_least(35.0).clip(true).resizable(true));
-            }
-            let table = table.header(ROW, |mut header| {
-                for (i, (name, _, numeric)) in COLUMNS.into_iter().enumerate() {
-                    header.col(|ui| {
-                        let sorted = (sort.0 == i).then_some(sort.1);
-                        if heading(ui, name, numeric, sorted).clicked() {
-                            sort = (i, if sort.0 == i { !sort.1 } else { numeric });
-                        }
-                    });
-                }
-            });
-            table.body(|body| {
-                body.rows(ROW, rows.len(), |mut line| {
-                    let row = &rows[line.index()];
-                    cells(&mut line, row);
-                })
-            });
-        });
+        widgets::sortable(ui, "mining", &COLUMNS, &mut sort, m.rows.len(), |line, i| cells(line, &m.rows[i]));
         if sort != self.sort {
             self.sort = sort;
             self.arrange();

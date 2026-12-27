@@ -131,6 +131,41 @@ pub fn heading(ui: &mut Ui, name: &str, numeric: bool, sorted: Option<bool>) -> 
     .inner
 }
 
+/// A table with resizable columns whose headings sort it. Columns are as in
+/// `table`; `sort` is the column and whether the largest comes first.
+pub fn sortable(
+    ui: &mut Ui,
+    id: &str,
+    columns: &[(&str, f32, bool)],
+    sort: &mut (usize, bool),
+    rows: usize,
+    mut cells: impl FnMut(&mut TableRow, usize),
+) {
+    egui::ScrollArea::horizontal().auto_shrink(false).show(ui, |ui| {
+        let layout = Layout::left_to_right(Align::Center);
+        let mut table = TableBuilder::new(ui).id_salt(id).cell_layout(layout).striped(true).auto_shrink([false, false]);
+        for (_, width, _) in columns {
+            table = table.column(Column::initial(*width).at_least(20.0).clip(true).resizable(true));
+        }
+        let table = table.header(ROW, |mut header| {
+            for (i, (name, _, numeric)) in columns.iter().enumerate() {
+                header.col(|ui| {
+                    let sorted = (sort.0 == i).then_some(sort.1);
+                    if !name.is_empty() && heading(ui, name, *numeric, sorted).clicked() {
+                        *sort = (i, if sort.0 == i { !sort.1 } else { *numeric });
+                    }
+                });
+            }
+        });
+        table.body(|body| {
+            body.rows(ROW, rows, |mut line| {
+                let index = line.index();
+                cells(&mut line, index);
+            })
+        });
+    });
+}
+
 /// A small triangle pointing down for largest first. The fonts have none.
 fn sort_mark(ui: &mut Ui, descending: bool) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(8.0, 5.0), egui::Sense::hover());

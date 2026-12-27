@@ -3,6 +3,7 @@
 //! original files and where behaviour intentionally differs.
 
 pub mod blueprint;
+pub mod datacores;
 pub mod db;
 pub mod decryptor;
 pub mod facility;

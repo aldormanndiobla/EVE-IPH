@@ -1,7 +1,7 @@
 //! Downloads, run on a background thread so the window stays responsive.
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, BTreeSet, HashMap},
     path::PathBuf,
     sync::{
         Arc,
@@ -14,6 +14,7 @@ use std::{
 use eframe::egui;
 use iph_core::{
     Db, Planner, Result,
+    datacores::LocalPrices,
     manufacturing::{self, Options, Scan},
     market::{self, AdjustedPrice, ItemStats, PriceKind, SystemIndices},
 };
@@ -33,6 +34,8 @@ pub enum Event {
     Scan(Result<Scan>),
     /// How many sales histories were saved.
     History(Result<usize>),
+    /// What arrived, and whether all of it did.
+    LocalPrices(LocalPrices, Result<()>),
     /// The thread ended without reporting a result.
     Stopped,
 }
@@ -116,6 +119,30 @@ impl Worker {
                 Ok(saved)
             };
             send(Event::History(fetch()));
+        });
+        worker.can_cancel = true;
+        worker
+    }
+
+    /// Fetches the best buy orders for items in each region or system.
+    pub fn local_prices(ctx: egui::Context, wanted: BTreeMap<i64, BTreeSet<i64>>) -> Self {
+        let mut worker = Self::start(ctx, move |send, cancel| {
+            let mut prices = LocalPrices::new();
+            let mut fetch = || {
+                let agent = market::agent();
+                for (done, (&location, items)) in wanted.iter().enumerate() {
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    send(Event::Progress(format!("Local prices: {done} of {} places", wanted.len())));
+                    let items: Vec<_> = items.iter().copied().collect();
+                    let stats = market::fetch_market(&agent, location, &items, |_| {})?;
+                    prices.extend(stats.iter().map(|(&item, stats)| ((location, item), PriceKind::MaxBuy.pick(stats))));
+                }
+                Ok(())
+            };
+            let result = fetch();
+            send(Event::LocalPrices(prices, result));
         });
         worker.can_cancel = true;
         worker

@@ -3,6 +3,7 @@
 mod app;
 mod blueprints;
 mod character;
+mod datacores;
 mod facilities;
 mod manufacturing;
 mod mining;

@@ -70,6 +70,9 @@ pub mod skill {
     pub const REPROCESSING_EFFICIENCY: i64 = 3389;
     pub const SCIENCE: i64 = 3402;
     pub const CONNECTIONS: i64 = 3359;
+    pub const NEGOTIATION: i64 = 3356;
+    pub const DIPLOMACY: i64 = 3357;
+    pub const RESEARCH_PROJECT_MANAGEMENT: i64 = 12179;
     pub const BROKER_RELATIONS: i64 = 3446;
     pub const SCRAPMETAL_PROCESSING: i64 = 12196;
     pub const ACCOUNTING: i64 = 16622;

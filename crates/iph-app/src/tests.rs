@@ -345,6 +345,71 @@ fn mining_follows_the_ship() {
     }
 }
 
+#[test]
+fn datacores_add_up() {
+    let Some(mut f) = open("datacores") else { return };
+    f.go(Tab::Datacores);
+    assert!(f.ready().1.datacores.result.rows.is_empty(), "no science skills are trained");
+    f.click("Agents I cannot use yet");
+    assert!(f.ready().1.datacores.result.rows.iter().all(|r| r.needs.is_some() && !r.best));
+    f.picture("datacores untrained");
+    f.click("Agents I cannot use yet");
+
+    let (session, _) = f.ready();
+    session.profile.planner.set_all_skills(&session.db, 5).unwrap();
+    for id in [500001, 1000010, 1000019, 1000020] {
+        session.profile.datacores.standings.insert(id, 8.0);
+    }
+    f.ui.run();
+    let best: Vec<_> = f.ready().1.datacores.result.rows.iter().filter(|r| r.best).cloned().collect();
+    assert_eq!(best.len(), 6);
+    for row in &best[..2] {
+        f.click(&format!("Use {} for {}", row.agent.name, row.field.name));
+    }
+    let total = f.ready().1.datacores.result.chosen_per_hour();
+    assert!((total - best[0].isk_per_hour - best[1].isk_per_hour).abs() < 0.01);
+    f.picture("datacores chosen");
+    f.click("Copy");
+    f.click("Agent");
+    f.click("Level");
+    assert!(f.ready().1.datacores.result.rows.iter().is_sorted_by(|a, b| a.level >= b.level));
+
+    // Choosing local prices asks for a download first.
+    f.ready().0.profile.datacores.price = iph_core::datacores::PriceFrom::Region;
+    f.ui.run();
+    f.ui.get_by_label("Local prices are not known yet. Download them under Selling.");
+    f.ui.get_by_label("Download these prices");
+    assert_eq!(f.ready().0.message, None);
+}
+
+/// Uses the network, so run it with `--ignored`.
+#[test]
+#[ignore = "downloads prices"]
+fn local_datacore_prices_download() {
+    let Some(mut f) = open("local prices") else { return };
+    let (session, _) = f.ready();
+    session.profile.planner.set_all_skills(&session.db, 5).unwrap();
+    session.profile.datacores.price = iph_core::datacores::PriceFrom::Region;
+    // The Forge, where there are always buyers.
+    session.profile.datacores.region = Some(10000002);
+    f.go(Tab::Datacores);
+    f.ui.get_by_label("Download these prices").click();
+    f.ui.step();
+    f.ui.step();
+    assert!(f.ready().0.worker.is_some(), "the download starts");
+    for _ in 0..600 {
+        if f.ready().0.worker.is_none() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        f.ui.step();
+    }
+    assert!(f.ready().0.worker.is_none(), "still downloading");
+    assert_eq!(f.ready().0.message, None);
+    f.ui.run();
+    assert!(f.ready().1.datacores.result.rows.iter().any(|r| r.price.is_some_and(|p| p > 0.0)));
+}
+
 /// Uses the network, so run it with `--ignored`.
 #[test]
 #[ignore]
